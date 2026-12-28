@@ -1,0 +1,122 @@
+name: Gizlet CI and Store Release
+
+# Pull requests build and test. Every push to main publishes a development
+# release <version>-dev.<run number> to the Store's dev channel; pushing the tag
+# v<version> on main publishes the stable release. Do not add paths filters.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: store-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  package:
+    name: Test and package (Gizlet OS)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      # Writes this run's version, such as 0.4.2-dev.12, into the runner's gizlet.toml.
+      - uses: gizlet/.github/.github/actions/version@latest
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+        with:
+          version: 0.13.0
+          use-cache: false
+      - name: Install SDL2 headers and build the aarch64 link stub
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libsdl2-dev binutils
+          mkdir -p "$GITHUB_WORKSPACE/build/sdl2-inc/SDL2" "$GITHUB_WORKSPACE/build/lib"
+          cp -r /usr/include/SDL2/. "$GITHUB_WORKSPACE/build/sdl2-inc/SDL2/"
+          cp /usr/include/*-linux-gnu/SDL2/_real_SDL_config.h "$GITHUB_WORKSPACE/build/sdl2-inc/SDL2/" 2>/dev/null || true
+          # The package links against Runtime 1's libSDL2-2.0.so.0 at run time.
+          # Generate a matching target-arch stub from the host library's symbols.
+          python3 - <<'PY'
+          import glob, subprocess
+          libs = sorted(glob.glob('/usr/lib/*-linux-gnu/libSDL2-2.0.so.0'))
+          if not libs:
+              raise SystemExit('libSDL2-2.0.so.0 not found')
+          out = subprocess.check_output(['nm', '-D', '--defined-only', libs[0]], text=True)
+          lines = ['/* link-time stub; real libSDL2 comes from Gizlet Runtime 1 */']
+          seen = set()
+          for line in out.splitlines():
+              parts = line.split()
+              if len(parts) < 3:
+                  continue
+              kind, name = parts[1], parts[2].split('@')[0]
+              if name in seen:
+                  continue
+              seen.add(name)
+              if kind in ('T', 't', 'W', 'w', 'i'):
+                  lines.append(f'void {name}(void) {{}}')
+              else:
+                  lines.append(f'char {name}[64];')
+          open('build/sdl2-stub.c', 'w').write('\n'.join(lines) + '\n')
+          PY
+          zig cc -target aarch64-linux-gnu.2.36 -shared -Wl,-soname,libSDL2-2.0.so.0 \
+            -o "$GITHUB_WORKSPACE/build/lib/libSDL2-2.0.so.0" build/sdl2-stub.c
+      - name: Run C unit and SquashFS tests
+        run: ./scripts/dev.sh test
+      - name: Build Java host and API jars
+        run: ./scripts/dev.sh jars
+      - name: Build Gizlet packages
+        env:
+          SDL2_INCLUDE: ${{ github.workspace }}/build/sdl2-inc
+          GIZLET_SDL2_LIB: ${{ github.workspace }}/build/lib/libSDL2-2.0.so.0
+        run: ./scripts/dev.sh package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gizlet-packages-gizlet-os
+          path: |
+            dist/*.gzl
+            dist/*.gzla
+          if-no-files-found: error
+          overwrite: true
+
+  packages:
+    name: Collect packages
+    needs: [package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: gizlet-packages-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gizlet-packages
+          path: |
+            dist/*.gzl
+            dist/*.gzla
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    needs: packages
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main'))
+    permissions:
+      contents: write
+      id-token: write
+    uses: gizlet/.github/.github/workflows/store-channels.yml@latest
