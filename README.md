@@ -12,8 +12,8 @@ Java 模拟器面向 Gizlet OS 掌机，运行玩家自己的 `.jar` J2ME 游戏
 
 在 **SELECT → 显示设置** 中可设置以下三项，均保存在 `settings.ini`，并支持在游戏的“游戏专属配置”（Y → 游戏专属配置）中单独设置：
 
-1. **游戏速度（1x / 2x / 3x / 4x，默认 1x）**
-   通过 `VirtualClock` / `VirtualTimer` 与 `MIDletLoader` 字节码插桩，重定向 MIDlet 的 `System.currentTimeMillis()`、`System.nanoTime()`、`Thread.sleep()`、`Object.wait()` 与 `java.util.Timer`，让游戏逻辑、动画和定时器按倍速运行。运行中可实时切换，默认 1x 不影响原速。
+1. **游戏速度（1x / 2x / 3x / 4x，默认 2x）**
+   通过 `VirtualClock` / `VirtualTimer` 与 `MIDletLoader` 字节码插桩，重定向 MIDlet 的 `System.currentTimeMillis()`、`System.nanoTime()`、`Thread.sleep()`、`Object.wait()` 与 `java.util.Timer`，让游戏逻辑、动画和定时器按倍速运行。运行中可实时切换，默认 2x 让老游戏更流畅；需要原速可切到 1x。
 
 2. **高清渲染（1x / 2x / 3x / 4x，默认 2x）**
    以 `screen size × HD 倍率` 超采样渲染游戏画面：`PlatformImage.renderScale` 让图像按倍率物理化，`PlatformGraphics` / `PlatformFont` 绘制抗锯齿文字、不透明行快拷与半透明 SrcOver 混合，`drawRegion` 支持变换并缓存字体度量；输出纹理线性缩小显示。文字和矢量图形更清晰，下次启动游戏时生效，R36S 上 4x 性能开销较大。
@@ -25,8 +25,8 @@ Java 模拟器面向 Gizlet OS 掌机，运行玩家自己的 `.jar` J2ME 游戏
 
 ### 安装与使用
 
-1. 在本仓库的 [Releases](https://github.com/gityhbk/java-emulator/releases) 下载 `io.github.gityhbk.javaemulator-0.4.0-aarch64-unknown-linux-gnu-lite.gzl`。
-2. 在掌机上安装：`gizlet install io.github.gityhbk.javaemulator-0.4.0-aarch64-unknown-linux-gnu-lite.gzl`。
+1. 在本仓库的 [Releases](https://github.com/gityhbk/java-emulator/releases) 下载 `io.github.gityhbk.javaemulator-0.4.1-aarch64-unknown-linux-gnu-lite.gzl`。
+2. 在掌机上安装：`gizlet install io.github.gityhbk.javaemulator-0.4.1-aarch64-unknown-linux-gnu-lite.gzl`。
 3. 把 `.jar` 游戏放入上述 `JavaEmulator` 目录或 `GIZLET_SHARED_DIR`，启动 Java 模拟器即可在游戏库中游玩。
 4. 按 **SELECT** 打开程序菜单 → **显示设置**，调整游戏速度、高清渲染与画面滤镜。
 
@@ -63,8 +63,8 @@ Java 模拟器 plays the player's own `.jar` MIDlets (classic 2000s feature-phon
 
 All three are available under **SELECT → Display settings**, saved in `settings.ini` and also configurable per game (**Y → Game profile**):
 
-1. **Game speed (1x–4x, default 1x)**
-   `VirtualClock` / `VirtualTimer` and bytecode rewriting in `MIDletLoader` redirect the MIDlet's `System.currentTimeMillis()`, `System.nanoTime()`, `Thread.sleep()`, `Object.wait()` and `java.util.Timer` call sites to a scaled clock, so game logic, animation and timers run up to 4x faster. Can be changed live while playing; the default 1x leaves stock speed untouched.
+1. **Game speed (1x–4x, default 2x)**
+   `VirtualClock` / `VirtualTimer` and bytecode rewriting in `MIDletLoader` redirect the MIDlet's `System.currentTimeMillis()`, `System.nanoTime()`, `Thread.sleep()`, `Object.wait()` and `java.util.Timer` call sites to a scaled clock, so game logic, animation and timers run up to 4x faster. Can be changed live while playing; the default 2x makes old games feel smoother, and 1x restores stock speed.
 
 2. **HD supersampled rendering (1x–4x, default 2x)**
    The Java host renders the MIDlet framebuffer at `screen size × HD factor`: `PlatformImage.renderScale` makes images physical at the chosen scale, while `PlatformGraphics` / `PlatformFont` draw anti-aliased text, fast row copies for opaque blits, SrcOver for translucent blits, `drawRegion` transforms and cached font metrics; the output texture is downscaled linearly. Takes effect on the next game start; 4x is the slowest on the R36S.
@@ -76,8 +76,8 @@ Display settings is now a 5-row scrolling list with a scrollbar. Gizlet skill co
 
 ### Install and use
 
-1. Download `io.github.gityhbk.javaemulator-0.4.0-aarch64-unknown-linux-gnu-lite.gzl` from [Releases](https://github.com/gityhbk/java-emulator/releases).
-2. Install on the handheld: `gizlet install io.github.gityhbk.javaemulator-0.4.0-aarch64-unknown-linux-gnu-lite.gzl`.
+1. Download `io.github.gityhbk.javaemulator-0.4.1-aarch64-unknown-linux-gnu-lite.gzl` from [Releases](https://github.com/gityhbk/java-emulator/releases).
+2. Install on the handheld: `gizlet install io.github.gityhbk.javaemulator-0.4.1-aarch64-unknown-linux-gnu-lite.gzl`.
 3. Put `.jar` games in one of the `JavaEmulator` folders above or in `GIZLET_SHARED_DIR`, and launch them from the library.
 4. Press **SELECT** → **Display settings** to change game speed, HD render and picture filter.
 

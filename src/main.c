@@ -29,7 +29,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
 
-#define EASYJ2ME_VERSION "0.4.0"
+#define EASYJ2ME_VERSION "0.4.1"
 #define MAX_PATH_LEN 1024
 #define FAVORITES_MAX 16384
 /* 8-way pad synthesis: the D-pad and the left stick are merged into one
@@ -1578,7 +1578,7 @@ static void profile_save(App *app)
         fprintf(f, "p_%d=%s\t%d\t%d\t%d\t%d\t%d\t%d", i, p->rel_path, p->enabled, p->screen_size,
                 p->position, p->mode, p->orientation, p->frame_rate);
         for (int m = 0; m < MAP_SOURCE_COUNT; ++m) fprintf(f, "\t%d", p->mapping[m]);
-        fprintf(f, "\t%d", settings_valid_speed(p->speed) ? p->speed : GAME_SPEED_1X);
+        fprintf(f, "\t%d", settings_valid_speed(p->speed) ? p->speed : GAME_SPEED_2X);
         fprintf(f, "\t%d", settings_valid_hd(p->hd) ? p->hd : HD_RENDER_2X);
         fprintf(f, "\t%d", settings_valid_lcd_filter(p->lcd_filter) ? p->lcd_filter : LCD_FILTER_SMOOTH);
         fputc('\n', f);
@@ -1628,11 +1628,11 @@ static void profile_load(App *app)
             n = atoi(field[7 + m]);
             p->mapping[m] = settings_valid_mapping(n) ? n : J2ME_TARGET_NONE;
         }
-        /* Older profiles.ini files have no speed column: 1x. */
-        p->speed = GAME_SPEED_1X;
+        /* Older profiles.ini files have no speed column: the 2x default. */
+        p->speed = GAME_SPEED_2X;
         if (nf > 7 + MAP_SOURCE_COUNT) {
             n = atoi(field[7 + MAP_SOURCE_COUNT]);
-            p->speed = settings_valid_speed(n) ? n : GAME_SPEED_1X;
+            p->speed = settings_valid_speed(n) ? n : GAME_SPEED_2X;
         }
         /* ... and no HD column: the default. */
         p->hd = HD_RENDER_2X;
@@ -2972,7 +2972,7 @@ static void prepare_capture_scenario(App *app)
             app->profiles[0].mode = DISPLAY_MODE_AUTO;
             app->profiles[0].orientation = DISPLAY_ORIENTATION_0;
             app->profiles[0].frame_rate = FRAME_RATE_AUTO;
-            app->profiles[0].speed = GAME_SPEED_1X;
+            app->profiles[0].speed = GAME_SPEED_2X;
             app->profiles[0].hd = HD_RENDER_2X;
             app->profiles[0].lcd_filter = LCD_FILTER_SMOOTH;
             memcpy(app->profiles[0].mapping, app->settings.mapping, sizeof(app->profiles[0].mapping));

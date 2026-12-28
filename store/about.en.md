@@ -8,7 +8,7 @@ Put your old feature-phone `.jar` games in and play them with the gamepad. This 
 
 On top of the original game library and gamepad controls, three upgrades make old games feel smoother and sharper, with per-game settings:
 
-1. **Game speed 1x–4x — no more slow, sluggish pacing.** Old mobile games often feel sluggish on a handheld. A virtual clock scales game logic, animation and timers together, so movement, combat and travel feel crisp and responsive. Switch live at any time with **SELECT → Display settings → Game speed**: 1x keeps the original pace, 2x–4x skips the waiting.
+1. **Game speed 1x–4x (default 2x) — no more slow, sluggish pacing.** Old mobile games often feel sluggish on a handheld. A virtual clock scales game logic, animation and timers together, so movement, combat and travel feel crisp and responsive. **2x is on by default** to skip the waiting; switch live at any time with **SELECT → Display settings → Game speed** (1x keeps the original pace, 3x–4x go faster).
 2. **HD supersampled rendering 1x–4x — sharper text and graphics.** Frames are rendered at a higher resolution and downscaled with anti-aliasing, and CJK fonts are re-rasterised so menus and dialogue stay crisp instead of blurry. **2x** is the recommended balance on R36S; 3x / 4x look sharper at a higher performance cost. Takes effect on the next game start.
 3. **Smooth picture filter — less blocky pixel art.** Edge-aware smoothing softens harsh pixel blocks and jagged edges while keeping supersampled HD text sharp. Switch it Off at any time for classic crisp pixels.
 

@@ -19,7 +19,7 @@ void settings_defaults(Settings *settings)
     settings->orientation = DISPLAY_ORIENTATION_0;
     settings->sort_mode = PROGRAM_SORT_NAME_ASC;
     settings->frame_rate = FRAME_RATE_AUTO;
-    settings->speed = GAME_SPEED_1X;
+    settings->speed = GAME_SPEED_2X;
     settings->hd = HD_RENDER_2X;
     settings->lcd_filter = LCD_FILTER_SMOOTH;
     settings->phone = PHONE_GENERAL;   /* J2ME Loader style: feature-phone -1..-5 codes */
@@ -186,7 +186,7 @@ bool settings_save(const Settings *settings, const char *path)
     fprintf(file, "orientation=%d\n", settings->orientation);
     fprintf(file, "sort=%d\n", settings->sort_mode);
     fprintf(file, "frame_rate=%d\n", settings->frame_rate);
-    fprintf(file, "speed=%d\n", settings_valid_speed(settings->speed) ? settings->speed : GAME_SPEED_1X);
+    fprintf(file, "speed=%d\n", settings_valid_speed(settings->speed) ? settings->speed : GAME_SPEED_2X);
     fprintf(file, "hd=%d\n", settings_valid_hd(settings->hd) ? settings->hd : HD_RENDER_2X);
     fprintf(file, "lcd_filter=%d\n", settings_valid_lcd_filter(settings->lcd_filter) ? settings->lcd_filter : LCD_FILTER_SMOOTH);
     fprintf(file, "phone=%d\n", settings->phone);

@@ -28,6 +28,7 @@ static void test_settings_defaults_and_roundtrip(void)
     Settings s;
     settings_defaults(&s);
     CHECK(s.mode == DISPLAY_MODE_AUTO, "default display mode is fit");
+    CHECK(s.speed == GAME_SPEED_2X, "default game speed is 2x");
     CHECK(s.phone == PHONE_GENERAL, "default phone layout is General (通用)");
     CHECK(settings_selected_mapping(&s, PAD_A) == J2ME_TARGET_SOFTRIGHT, "A sends right softkey by default");
     CHECK(settings_selected_mapping(&s, PAD_B) == J2ME_TARGET_OK, "B sends OK by default");
@@ -69,7 +70,7 @@ static void test_settings_defaults_and_roundtrip(void)
     CHECK(settings_speed_factor(GAME_SPEED_1X) == 1 && settings_speed_factor(GAME_SPEED_4X) == 4,
           "game speed factor is 1x..4x");
     CHECK(!settings_valid_speed(GAME_SPEED_CHOICE_COUNT), "out-of-range game speed is rejected");
-    CHECK(strcmp(settings_speed_label(GAME_SPEED_1X, false), "1x") == 0, "1x is the default label");
+    CHECK(strcmp(settings_speed_label(GAME_SPEED_2X, false), "2x") == 0, "2x is the default label");
     CHECK(loaded.hd == HD_RENDER_3X, "HD render roundtrip");
     CHECK(settings_hd_factor(HD_RENDER_1X) == 1 && settings_hd_factor(HD_RENDER_4X) == 4,
           "HD render factor is 1x..4x");
