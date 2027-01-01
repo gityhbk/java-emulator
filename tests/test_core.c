@@ -81,6 +81,26 @@ static void test_settings_defaults_and_roundtrip(void)
         settings_defaults(&fresh);
         CHECK(fresh.hd == HD_RENDER_2X, "HD render defaults to 2x");
         CHECK(fresh.lcd_filter == LCD_FILTER_SMOOTH, "picture filter defaults to smooth");
+        CHECK(fresh.screen_size == SCREEN_SIZE_320X240, "screen size defaults to 320x240");
+    }
+    {
+        /* Legacy settings with the old 240x320 default migrate once, but an
+         * explicit 240x320 saved by v0.4.2+ is kept. */
+        FILE *legacy = fopen("test_legacy.ini", "wb");
+        CHECK(legacy != NULL, "legacy settings file opens");
+        if (legacy) {
+            fputs("# JavaEmulator settings v1\nscreen_size=0\nmapping_version=5\n", legacy);
+            fclose(legacy);
+        }
+        Settings migrated;
+        settings_defaults(&migrated);
+        CHECK(settings_load(&migrated, "test_legacy.ini"), "legacy settings load");
+        CHECK(migrated.screen_size == SCREEN_SIZE_320X240, "untouched 240x320 default migrates to 320x240");
+        migrated.screen_size = SCREEN_SIZE_240X320;
+        CHECK(settings_save(&migrated, "test_legacy.ini"), "legacy settings re-save");
+        CHECK(settings_load(&migrated, "test_legacy.ini"), "re-saved settings load");
+        CHECK(migrated.screen_size == SCREEN_SIZE_240X320, "explicit 240x320 choice is kept");
+        remove("test_legacy.ini");
     }
     CHECK(loaded.lcd_filter == LCD_FILTER_OFF, "picture filter roundtrip");
     CHECK(settings_valid_lcd_filter(LCD_FILTER_OFF) && settings_valid_lcd_filter(LCD_FILTER_SMOOTH) &&
@@ -324,13 +344,15 @@ static void test_library_navigation_and_prompts(void)
     /* mode (1) -> screen size (2) -> orientation (3) -> frame rate (4). */
     logic_handle_button(&logic, PAD_DPAD_DOWN, true, &fx);
     logic_handle_button(&logic, PAD_DPAD_DOWN, false, &fx);
-    CHECK(logic.display_focus == 2 && logic.settings->screen_size == SCREEN_SIZE_240X320,
-          "display screen-size row is reachable and defaults to 240x320");
-    logic_handle_button(&logic, PAD_DPAD_RIGHT, true, &fx);
-    logic_handle_button(&logic, PAD_DPAD_RIGHT, false, &fx);
-    CHECK(s.screen_size == SCREEN_SIZE_320X240, "right selects 320x240");
+    CHECK(logic.display_focus == 2 && logic.settings->screen_size == SCREEN_SIZE_320X240,
+          "display screen-size row is reachable and defaults to 320x240");
     CHECK(settings_screen_width(s.screen_size) == 320 && settings_screen_height(s.screen_size) == 240,
           "320x240 preset reports its size");
+    logic_handle_button(&logic, PAD_DPAD_RIGHT, true, &fx);
+    logic_handle_button(&logic, PAD_DPAD_RIGHT, false, &fx);
+    CHECK(s.screen_size == SCREEN_SIZE_176X220, "right selects 176x220");
+    CHECK(settings_step_screen_size(SCREEN_SIZE_320X240, -1) == SCREEN_SIZE_240X320,
+          "left from the default 320x240 steps to 240x320");
     CHECK(settings_step_screen_size(SCREEN_SIZE_240X320, -1) == SCREEN_SIZE_CHOICE_COUNT - 1,
           "left from the first preset wraps to the last");
     CHECK(settings_step_screen_size(SCREEN_SIZE_CHOICE_COUNT - 1, 1) == SCREEN_SIZE_240X320,
@@ -544,8 +566,12 @@ static void test_gameplay_keys_and_return_home(void)
 
 static void test_ab_normalization_and_swap(void)
 {
-    CHECK(logic_sdl_ab_to_pad(true) == PAD_A, "SDL south is Gizlet A (post-update layout)");
-    CHECK(logic_sdl_ab_to_pad(false) == PAD_B, "SDL east is Gizlet B (post-update layout)");
+    CHECK(logic_sdl_ab_to_pad(true) == PAD_B, "SDL south is Gizlet B (device-input baseline)");
+    CHECK(logic_sdl_ab_to_pad(false) == PAD_A, "SDL east is Gizlet A (device-input baseline)");
+    CHECK(logic_effective_pad(logic_sdl_ab_to_pad(true), true) == PAD_A,
+          "GIZLET_SWAP_AB=1 makes south Gizlet A");
+    CHECK(logic_effective_pad(logic_sdl_ab_to_pad(false), true) == PAD_B,
+          "GIZLET_SWAP_AB=1 makes east Gizlet B");
     CHECK(logic_effective_pad(PAD_A, true) == PAD_B, "GIZLET_SWAP_AB swaps A to B");
     CHECK(logic_effective_pad(PAD_B, true) == PAD_A, "GIZLET_SWAP_AB swaps B to A");
     CHECK(logic_effective_pad(PAD_A, false) == PAD_A, "no swap keeps A");

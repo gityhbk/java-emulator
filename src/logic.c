@@ -252,8 +252,8 @@ void logic_direction_keys(const DirectionState *state, const unsigned int order[
 
 int logic_sdl_ab_to_pad(bool sdl_button_a)
 {
-    /* SDL south button == PAD_A on current Gizlet OS (east == PAD_B). */
-    return sdl_button_a ? PAD_A : PAD_B;
+    /* SDL button A is south = Gizlet B, button B is east = Gizlet A. */
+    return sdl_button_a ? PAD_B : PAD_A;
 }
 
 int logic_mapping_visible_first(const AppLogic *logic, int visible_rows)

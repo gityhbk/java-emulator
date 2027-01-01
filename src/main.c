@@ -29,7 +29,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL2/SDL.h>
 
-#define EASYJ2ME_VERSION "0.4.1"
+#define EASYJ2ME_VERSION "0.4.2"
 #define MAX_PATH_LEN 1024
 #define FAVORITES_MAX 16384
 /* 8-way pad synthesis: the D-pad and the left stick are merged into one
@@ -1471,14 +1471,17 @@ static void app_poll_start_wait(App *app)
 /* Input                                                                     */
 /* ------------------------------------------------------------------------- */
 
-static int controller_button_to_pad(Uint8 button)
+static int controller_button_to_pad(App *app, Uint8 button)
 {
     switch (button) {
-        case SDL_CONTROLLER_BUTTON_Y: return PAD_Y;
-        /* SDL calls south "A" and east "B"; Gizlet OS is the other way round. */
-        case SDL_CONTROLLER_BUTTON_A: return PAD_A;
-        case SDL_CONTROLLER_BUTTON_B: return PAD_B;
-        case SDL_CONTROLLER_BUTTON_X: return PAD_X;
+        /* SDL/Xbox positions: A = south, B = east, X = west, Y = north.
+         * Gizlet's device-input baseline: A = east, B = south, X = north,
+         * Y = west; GIZLET_SWAP_AB=1 trades A and B (south = A, east = B).
+         * Resolve once here so menus, About and gameplay agree. */
+        case SDL_CONTROLLER_BUTTON_A: return logic_effective_pad(PAD_B, app->swap_ab);
+        case SDL_CONTROLLER_BUTTON_B: return logic_effective_pad(PAD_A, app->swap_ab);
+        case SDL_CONTROLLER_BUTTON_X: return PAD_Y;
+        case SDL_CONTROLLER_BUTTON_Y: return PAD_X;
         case SDL_CONTROLLER_BUTTON_DPAD_UP: return PAD_DPAD_UP;
         case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return PAD_DPAD_DOWN;
         case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return PAD_DPAD_LEFT;
@@ -1619,7 +1622,7 @@ static void profile_load(App *app)
         if (!p->rel_path[0]) continue;
         p->enabled = atoi(field[1]) != 0;
         int n = atoi(field[2]);
-        p->screen_size = settings_valid_screen_size(n) ? n : SCREEN_SIZE_240X320;
+        p->screen_size = settings_valid_screen_size(n) ? n : SCREEN_SIZE_320X240;
         n = atoi(field[3]); p->position = settings_valid_position(n) ? n : DISPLAY_POSITION_CENTER;
         n = atoi(field[4]); p->mode = settings_valid_mode(n) ? n : DISPLAY_MODE_AUTO;
         n = atoi(field[5]); p->orientation = settings_valid_orientation(n) ? n : DISPLAY_ORIENTATION_0;
@@ -2125,7 +2128,6 @@ static void app_handle_pad(App *app, int pad, bool pressed)
         }
         return;
     }
-    pad = logic_effective_pad(pad, app->swap_ab);
     if (app->starting_program && app->logic.overlay == OVERLAY_NONE && pad != PAD_SELECT) {
         /* The JVM is still coming up: swallow game buttons (so no stray keys
          * queue up), but SELECT always opens the program menu.  Once the menu
@@ -2200,12 +2202,12 @@ static void app_handle_event(App *app, SDL_Event *event)
             break;
         }
         case SDL_CONTROLLERBUTTONDOWN: {
-            int pad = controller_button_to_pad(event->cbutton.button);
+            int pad = controller_button_to_pad(app, event->cbutton.button);
             if (pad >= 0) app_handle_pad(app, pad, true);
             break;
         }
         case SDL_CONTROLLERBUTTONUP: {
-            int pad = controller_button_to_pad(event->cbutton.button);
+            int pad = controller_button_to_pad(app, event->cbutton.button);
             if (pad >= 0) app_handle_pad(app, pad, false);
             break;
         }
@@ -2220,7 +2222,8 @@ static void app_handle_event(App *app, SDL_Event *event)
                  * In the library (and its menus) they are logical pad buttons so
                  * app_handle_pad can switch tabs; in a game they stay game keys. */
                 int trig_pad = event->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ? PAD_L2 : PAD_R2;
-                bool trig_down = event->caxis.value > 12000;
+                /* device-input presses a trigger past half-way (0.5 of 32767). */
+                bool trig_down = event->caxis.value > 16383;
                 if (app->logic.screen == APP_SCREEN_LIBRARY)
                     app_handle_pad(app, trig_pad, trig_down);
                 else

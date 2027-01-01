@@ -13,14 +13,18 @@
 ## Product rules that must stay true
 
 - **Button-first, controller only.** Mouse motion, buttons, wheel and touch never drive the UI.
-  A/B follow the current Gizlet OS baseline (south = A, east = B); `GIZLET_SWAP_AB=1` swaps them once
-  in `app_handle_pad()` for cards with the pre-update layout.
+  Face buttons follow `gizlet/device-input`: default A = east, B = south, X = north, Y = west;
+  `GIZLET_SWAP_AB=1` trades A and B (A = south, B = east).  On Gizlet OS's standard xpad virtual
+  gamepad SDL's A/B/X/Y are south/east/west/north, so `controller_button_to_pad()` maps them
+  A->B, B->A, X->Y, Y->X (with `GIZLET_SWAP_AB` applied to A/B) once for every controller event.
+  L2/R2 triggers press past half-way (0.5).  `key_to_pad()` is only for desktop/dev keyboard input.
 - **Fixed emulator controls.** D-pad moves focus; A confirms/runs; B backs out; X refreshes (library)
   / sends key 0 (game); Y opens the game menu / sends left softkey; SELECT opens the program menu
   anywhere; START asks "返回主页？" (A exits to the library, B keeps playing).
-- **A/B after the Gizlet OS update:** SDL's south button is the physical A and the east button is B;
-  `controller_button_to_pad()` maps them identity.  `GIZLET_SWAP_AB=1` still swaps both for cards
-  that report the pre-update layout.
+- **A/B on Gizlet OS v0.41.2+:** the Launcher uses `device-input`'s default (east = A, south = B)
+  unless the player enabled Settings → Controls → Swap A/B (`GIZLET_SWAP_AB=1`, south = A, east = B).
+  The app reads `GIZLET_SWAP_AB` at launch and resolves it in `controller_button_to_pad()`, so menu
+  confirm/back and J2ME softkey/OK bindings match the system in both settings.
 - **Default key map** (`settings_reset_mappings`): Y=left softkey, A=right softkey, B=OK, X=0,
   D-pad=arrows, left stick=2/4/6/8, L3=5, L1=1, R1=3, L2=7, R2=9, right stick left/right=* and # (up/down unmapped).
   Keys sent to the host are **J2ME key codes** (Canvas.KEY_NUM*), NOT AWT codes (v1.5.5 fix):
@@ -38,7 +42,8 @@
   never auto-deleted.  Deleting a game only removes the file the player confirmed.
 - **Display settings** has seven rows: position, mode, screen size, orientation, frame rate, game
   speed (1x-4x virtual clock, live while running), HD render (1x-4x supersampling, default 2x,
-  restart to apply) and picture filter (细腻 Smooth / 关 Off, live).  Position/mode/orientation/frame
+  restart to apply) and picture filter (细腻 Smooth / 关 Off, live).  Default screen size is 320x240.
+  Position/mode/orientation/frame
   rate follow EasyMrp: AUTO = fit, integer 2x–6x clamp to the largest fitting scale, output never
   overflows the screen.  The logical UI is 640x480 scaled by `min(w/640, h/480)`.
 

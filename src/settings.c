@@ -6,6 +6,8 @@
 #include <string.h>
 
 #define SETTINGS_HEADER "# JavaEmulator settings v1"
+/* v2 changes the default screen size from 240x320 to 320x240. */
+#define SETTINGS_DEFAULTS_VERSION 2
 
 /* Defaults mirror what a Nokia-style feature phone sent to J2ME games:
  * Y/A/B send the two softkeys and OK, the D-pad sends real direction keys,
@@ -15,7 +17,7 @@ void settings_defaults(Settings *settings)
     memset(settings, 0, sizeof(*settings));
     settings->position = DISPLAY_POSITION_CENTER;
     settings->mode = DISPLAY_MODE_AUTO;
-    settings->screen_size = SCREEN_SIZE_240X320;
+    settings->screen_size = SCREEN_SIZE_320X240;
     settings->orientation = DISPLAY_ORIENTATION_0;
     settings->sort_mode = PROGRAM_SORT_NAME_ASC;
     settings->frame_rate = FRAME_RATE_AUTO;
@@ -56,11 +58,11 @@ bool settings_valid_mode(int value) { return value >= 0 && value < DISPLAY_MODE_
 bool settings_valid_orientation(int value) { return value >= 0 && value < DISPLAY_ORIENTATION_COUNT; }
 bool settings_valid_screen_size(int value) { return value >= 0 && value < SCREEN_SIZE_CHOICE_COUNT; }
 
-/* Display settings cycles the presets: 240x320 -> 320x240 -> ... -> 800x480 -> 240x320. */
+/* Display settings cycles the presets: 320x240 -> 176x220 -> ... -> 800x480 -> 320x240. */
 int settings_step_screen_size(int value, int direction)
 {
     if (direction == 0) return value;
-    if (!settings_valid_screen_size(value)) value = SCREEN_SIZE_240X320;
+    if (!settings_valid_screen_size(value)) value = SCREEN_SIZE_320X240;
     int next = value + (direction > 0 ? 1 : -1);
     if (next >= SCREEN_SIZE_CHOICE_COUNT) next = 0;
     if (next < 0) next = SCREEN_SIZE_CHOICE_COUNT - 1;
@@ -78,8 +80,8 @@ static const char *const kScreenLabels[SCREEN_SIZE_CHOICE_COUNT] = {
     "240\u00d7320", "320\u00d7240", "176\u00d7220", "176\u00d7208", "128\u00d7160", "128\u00d7128",
     "208\u00d7208", "240\u00d7400", "352\u00d7416", "360\u00d7640", "640\u00d7360", "480\u00d7800", "800\u00d7480"
 };
-int settings_screen_width(int value) { return value >= 0 && value < SCREEN_SIZE_CHOICE_COUNT ? kScreenWidths[value] : 240; }
-int settings_screen_height(int value) { return value >= 0 && value < SCREEN_SIZE_CHOICE_COUNT ? kScreenHeights[value] : 320; }
+int settings_screen_width(int value) { return value >= 0 && value < SCREEN_SIZE_CHOICE_COUNT ? kScreenWidths[value] : 320; }
+int settings_screen_height(int value) { return value >= 0 && value < SCREEN_SIZE_CHOICE_COUNT ? kScreenHeights[value] : 240; }
 const char *settings_screen_size_label(int value)
 {
     return value >= 0 && value < SCREEN_SIZE_CHOICE_COUNT ? kScreenLabels[value] : kScreenLabels[0];
@@ -118,6 +120,7 @@ bool settings_load(Settings *settings, const char *path)
     if (!file) return false;
     char line[1200];
     int mapping_version = 0;
+    int defaults_version = 0;
     while (fgets(line, sizeof(line), file)) {
         char *text = trim(line);
         if (!*text || *text == '#') continue;
@@ -128,6 +131,7 @@ bool settings_load(Settings *settings, const char *path)
         char *value = trim(eq + 1);
         int number = parse_int(value, 0);
         if (strcmp(key, "mapping_version") == 0) mapping_version = number;
+        else if (strcmp(key, "defaults_version") == 0) defaults_version = number;
         else if (strcmp(key, "position") == 0 && settings_valid_position(number)) settings->position = number;
         else if (strcmp(key, "mode") == 0 && settings_valid_mode(number)) settings->mode = number;
         else if (strcmp(key, "screen_size") == 0 && settings_valid_screen_size(number)) settings->screen_size = number;
@@ -152,6 +156,11 @@ bool settings_load(Settings *settings, const char *path)
         }
     }
     fclose(file);
+    /* v0.4.2: only upgrade an untouched 240x320 default to 320x240; later
+     * saves carry defaults_version=2 so an explicit 240x320 choice sticks. */
+    if (defaults_version < SETTINGS_DEFAULTS_VERSION && settings->screen_size == SCREEN_SIZE_240X320) {
+        settings->screen_size = SCREEN_SIZE_320X240;
+    }
     /* Migration from the first default map (L2=1, R2=3, right stick 7/9) to
      * the current one (L2=7, R2=9, right stick left/right = * and #).  Only
      * untouched defaults are converted, so a custom mapping is never lost. */
@@ -192,6 +201,7 @@ bool settings_save(const Settings *settings, const char *path)
     fprintf(file, "phone=%d\n", settings->phone);
     fprintf(file, "volume=%d\n", settings->volume);
     fprintf(file, "mapping_version=%d\n", 5);
+    fprintf(file, "defaults_version=%d\n", SETTINGS_DEFAULTS_VERSION);
     fprintf(file, "last_jar=%s\n", settings->last_jar);
     for (int i = 0; i < MAP_SOURCE_COUNT; ++i) {
         fprintf(file, "map_%d=%d\n", i, settings_valid_mapping(settings->mapping[i]) ? settings->mapping[i] : J2ME_TARGET_NONE);
